@@ -370,5 +370,165 @@ def get_custom_css() -> str:
         border-radius: 10px !important;
         font-weight: 500 !important;
     }
+
+    /* Horizontal 3-Card Agent Pipeline Stepper */
+    .agent-stepper {
+        display: flex;
+        align-items: stretch;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 0.75rem 0 1.25rem 0;
+        width: 100%;
+    }
+
+    .stepper-card {
+        flex: 1 1 0;
+        min-width: 0;
+        background: #FFFFFF;
+        border: 1.5px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 0.9rem 1.05rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        transition: all 0.25s ease;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .stepper-card.is-running {
+        background: linear-gradient(135deg, #EFF6FF 0%, #F5F3FF 100%);
+        border: 1.5px solid #2563EB;
+        animation: stepper-glow 1.6s ease-in-out infinite;
+    }
+
+    .stepper-card.is-done {
+        background: #ECFDF5;
+        border: 1.5px solid #10B981;
+        box-shadow: 0 4px 12px -2px rgba(16, 185, 129, 0.18);
+    }
+
+    @keyframes stepper-glow {
+        0%, 100% {
+            border-color: #2563EB;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18), 0 6px 18px -3px rgba(37, 99, 235, 0.28);
+        }
+        50% {
+            border-color: #7C3AED;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.22), 0 8px 24px -3px rgba(124, 58, 237, 0.36);
+        }
+    }
+
+    .stepper-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .stepper-title {
+        font-size: 0.92rem;
+        font-weight: 800;
+        color: #0F172A;
+        letter-spacing: -0.01em;
+    }
+
+    .stepper-sub {
+        font-size: 0.77rem;
+        color: #64748B;
+        line-height: 1.35;
+    }
+
+    .stepper-card.is-running .stepper-sub {
+        color: #4338CA;
+        font-weight: 500;
+    }
+
+    .stepper-card.is-done .stepper-sub {
+        color: #047857;
+        font-weight: 500;
+    }
+
+    .stepper-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 9px;
+        border-radius: 9999px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+
+    .stepper-pill.idle {
+        background: #F1F5F9;
+        color: #64748B;
+        border: 1px solid #E2E8F0;
+    }
+
+    .stepper-pill.running {
+        background: linear-gradient(135deg, #2563EB 0%, #7C3AED 100%);
+        color: #FFFFFF;
+        border: none;
+    }
+
+    .stepper-pill.done {
+        background: #D1FAE5;
+        color: #047857;
+        border: 1px solid #6EE7B7;
+    }
+
+    .stepper-arrow {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #94A3B8;
+        font-size: 1.15rem;
+        font-weight: 700;
+        user-select: none;
+        padding: 0 2px;
+    }
+
+    .stepper-arrow.active {
+        color: #2563EB;
+    }
+
+    .stepper-arrow.done {
+        color: #10B981;
+    }
+
+    /* Interactive Plotly Chart Wrapper */
+    .chart-card-header {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-bottom: none;
+        border-radius: 14px 14px 0 0;
+        padding: 0.85rem 1.15rem 0.4rem 1.15rem;
+    }
+
+    .chart-card-title {
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #0F172A;
+        margin: 0;
+    }
+
+    .chart-card-subtitle {
+        font-size: 0.78rem;
+        color: #64748B;
+        margin-top: 2px;
+    }
+
+    @media (max-width: 768px) {
+        .agent-stepper {
+            flex-direction: column;
+        }
+        .stepper-arrow {
+            transform: rotate(90deg);
+            padding: 2px 0;
+        }
+    }
     </style>
     """

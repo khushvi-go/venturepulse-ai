@@ -166,9 +166,42 @@ Synthesize both dossiers into the required JSON metrics block (Part 1) and the e
             "raw_output": raw_output
         }
 
+    def _coerce_score(self, value: Any, default: float) -> float:
+        """Convert a numeric or string score (e.g. '8.5/10') into a clamped float in [0.0, 10.0]."""
+        if value is None or isinstance(value, bool):
+            return default
+        if isinstance(value, (int, float)):
+            num = float(value)
+        elif isinstance(value, str):
+            match = re.search(r'(-?\d+(?:\.\d+)?)', value)
+            if not match:
+                return default
+            num = float(match.group(1))
+        else:
+            return default
+
+        clamped = max(0.0, min(10.0, num))
+        return round(clamped, 1)
+
+    def _extract_markdown_subscores(self, text: str) -> Dict[str, float]:
+        """Fallback regex extraction of 0-10 sub-scores from Markdown narrative if JSON is missing."""
+        extracted: Dict[str, float] = {}
+        patterns = {
+            "market_opportunity_score": r'Overall Score[^:\n]*:\s*\*?\*?(\d+(?:\.\d+)?)\s*/\s*10',
+            "demand_score": r'Demand Momentum[^:\n]*:\s*\*?\*?(\d+(?:\.\d+)?)\s*/\s*10',
+            "moat_score": r'Defensibility[^:\n]*:\s*\*?\*?(\d+(?:\.\d+)?)\s*/\s*10',
+            "monetization_score": r'(?:Monetization|Unit Economics)[^:\n]*:\s*\*?\*?(\d+(?:\.\d+)?)\s*/\s*10',
+            "execution_speed_score": r'(?:MVP Build Speed|MVP Speed|Execution Speed)[^:\n]*:\s*\*?\*?(\d+(?:\.\d+)?)\s*/\s*10',
+        }
+        for key, pattern in patterns.items():
+            m = re.search(pattern, text, re.IGNORECASE)
+            if m:
+                extracted[key] = self._coerce_score(m.group(1), 0.0)
+        return extracted
+
     def _extract_metrics(self, text: str) -> Dict[str, Any]:
-        """Extract structured JSON metrics from LLM output with safe fallbacks."""
-        default_metrics = {
+        """Extract structured JSON metrics from LLM output with numeric validation and safe defaults."""
+        default_metrics: Dict[str, Any] = {
             "market_opportunity_score": 8.4,
             "score_verdict": "High Opportunity / Strong Market Demand",
             "demand_score": 8.8,
@@ -181,27 +214,60 @@ Synthesize both dossiers into the required JSON metrics block (Part 1) and the e
             "mvp_time_to_market": "6-8 Weeks"
         }
 
+        parsed_dict: Optional[Dict[str, Any]] = None
+
         # Look for ```json ... ``` blocks
         json_match = re.search(r'```json\s*(\{.*?\})\s*```', text, re.DOTALL)
         if json_match:
             try:
-                parsed = json.loads(json_match.group(1))
-                if isinstance(parsed, dict):
-                    default_metrics.update(parsed)
-                    return default_metrics
+                candidate = json.loads(json_match.group(1))
+                if isinstance(candidate, dict):
+                    parsed_dict = candidate
             except Exception:
                 pass
 
         # Secondary search for raw json object
-        raw_json_match = re.search(r'(\{[\s\S]*?"market_opportunity_score"[\s\S]*?\})', text)
-        if raw_json_match:
-            try:
-                parsed = json.loads(raw_json_match.group(1))
-                if isinstance(parsed, dict):
-                    default_metrics.update(parsed)
-                    return default_metrics
-            except Exception:
-                pass
+        if parsed_dict is None:
+            raw_json_match = re.search(r'(\{[\s\S]*?"market_opportunity_score"[\s\S]*?\})', text)
+            if raw_json_match:
+                try:
+                    candidate = json.loads(raw_json_match.group(1))
+                    if isinstance(candidate, dict):
+                        parsed_dict = candidate
+                except Exception:
+                    pass
+
+        if parsed_dict:
+            alias_map = {
+                "demand_momentum_score": "demand_score",
+                "defensibility_moat_score": "moat_score",
+                "unit_economics_score": "monetization_score",
+                "mvp_speed_score": "execution_speed_score",
+            }
+            for alias_key, canonical_key in alias_map.items():
+                if alias_key in parsed_dict and canonical_key not in parsed_dict:
+                    parsed_dict[canonical_key] = parsed_dict[alias_key]
+
+            for key, val in parsed_dict.items():
+                if val is not None and val != "":
+                    default_metrics[key] = val
+        else:
+            # Fallback to extracting numeric scores directly from Markdown text
+            md_scores = self._extract_markdown_subscores(text)
+            default_metrics.update(md_scores)
+
+        # Guarantee all 5 scores are clean numeric floats in [0.0, 10.0]
+        score_defaults = {
+            "market_opportunity_score": 8.4,
+            "demand_score": 8.8,
+            "moat_score": 7.6,
+            "monetization_score": 8.5,
+            "execution_speed_score": 8.9,
+        }
+        for score_key, fallback_val in score_defaults.items():
+            default_metrics[score_key] = self._coerce_score(
+                default_metrics.get(score_key), fallback_val
+            )
 
         return default_metrics
 
